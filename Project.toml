@@ -17,9 +17,11 @@ UnPack = "3a884ed6-31ef-47d7-9d2a-63182c4928ed"
 
 [weakdeps]
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
 
 [extensions]
 DrWatsonDataFramesExt = "DataFrames"
+PlotsExt = "Plots"
 
 [compat]
 DataFrames = "1"
