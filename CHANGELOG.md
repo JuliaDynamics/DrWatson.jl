@@ -1,5 +1,8 @@
-# 2.20.0
+# 2.21.0
+- Refactor `projectdir` and `projectname` functions to handle projects with a main `Project.toml` file and sub-`Project.toml` files.
+- Add warnings to `projectdir`, `projectname` and `quickactivate` when a sub-project is active or activated.
 
+# 2.20.0
 - `collect_results` and `collect_results!` are now defined in a package extension
   (`DrWatsonDataFramesExt`) that loads with DataFrames, instead of through Requires.jl.
   The extension is precompiled. Requires.jl is no longer a dependency.
