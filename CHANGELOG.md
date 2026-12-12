@@ -1,3 +1,7 @@
+# 2.20.4
+
+- `dict_list` now removes partial parameter sets when a shared value is `NaN`.
+
 # 2.20.0
 
 - `collect_results` and `collect_results!` are now defined in a package extension

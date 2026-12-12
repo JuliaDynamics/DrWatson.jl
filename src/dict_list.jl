@@ -112,9 +112,9 @@ end
 function is_solution_subset_of_existing(trial, trial_solutions)
     ks = Set(keys(trial))
     for _trial in trial_solutions
-        trial == _trial && continue
+        length(trial) < length(_trial) || continue
         ks ⊆ Set(keys(_trial)) || continue
-        all(trial[k] == _trial[k] for k in ks) && return true
+        all(isequal(trial[k], _trial[k]) for k in ks) && return true
     end
     return false
 end
