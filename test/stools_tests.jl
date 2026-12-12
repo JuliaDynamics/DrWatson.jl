@@ -290,6 +290,15 @@ p = Dict(
             Dict{Symbol,Any}(:a => 2,:b => [20]),
             Dict{Symbol,Any}(:a => 3,:b => [30, 30])])
 
+@testset "NaN in partially restricted parameter sets" begin
+    p = Dict(:a => NaN, :b => [@onlyif(:c, 1), 2], :c => [true, false])
+    @test Set(dict_list(p)) == Set([
+        Dict(:a => NaN, :b => 1, :c => true),
+        Dict(:a => NaN, :b => 2, :c => true),
+        Dict(:a => NaN, :b => 2, :c => false),
+    ])
+end
+
 # Testing nested @onlyif calls
 @test Set(dict_list(Dict(
                    :a=>[1,2],
