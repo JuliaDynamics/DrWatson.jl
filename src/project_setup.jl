@@ -16,6 +16,27 @@ end
 
 
 """
+    rootprojectfile()
+
+Return the path of the root Project.toml file of the currently active project.
+"""
+function rootprojectfile()
+    proj = Base.active_project()
+    isdefined(Base, :base_project) || return proj
+    while (parent = Base.base_project(proj)) !== nothing
+        proj = parent
+    end
+    return proj
+end
+
+"""
+    is_sub_project()
+
+Return `true` if the currently active project is a sub-project.
+"""
+is_sub_project() = rootprojectfile() != Base.active_project()
+
+"""
     projectdir()
 Return the directory of the currently active project.
 
@@ -29,7 +50,12 @@ function projectdir()
     if is_standard_julia_project()
         @warn "Using the standard Julia project."
     end
-    dirname(Base.active_project())
+    
+    if is_sub_project()
+        @warn "Using a sub-project."
+    end
+
+    return dirname(rootprojectfile())
 end
 projectdir(args...) = joinpath(projectdir(), args...)
 
@@ -46,11 +72,19 @@ end
     projectname()
 Return the name of the currently active project.
 """
-projectname() = _projectname(try
-                                Pkg.Types.read_project(Base.active_project())
-                             catch
-                                nothing
-                             end)
+function projectname()
+    pkg = try
+        Pkg.Types.read_project(rootprojectfile())
+    catch
+        return nothing
+    end
+
+    if is_sub_project()
+        @warn "The active project is a sub-project of $(_projectname(pkg))."
+    end
+
+    return _projectname(pkg)
+end
 _projectname(pkg) = pkg.name
 # Pkg in julia 1.0 returns a dict
 _projectname(pkg::Dict) = pkg["name"]
@@ -139,6 +173,10 @@ function quickactivate(path, name = nothing)
         "The activated project did not match asserted name. Current project "*
         "name is $(projectname()) while the asserted name is $name."
         )
+    end
+    if is_sub_project()
+        Pkg.Types.read_project(rootprojectfile())
+        @warn "Activated a sub-project of $(_projectname(pkg))." # use _projectname to avoid double warnings
     end
     return nothing
 end
