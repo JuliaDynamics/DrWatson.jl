@@ -89,6 +89,9 @@ path = "test_project"
 name = "ProjectPackage"
 initialize_project(path, name; force=true)
 
+Pkg.activate(path)
+Pkg.compat("DrWatson", ">= 2.19")
+
 open(joinpath(path, "Project.toml"), "a") do io # add workspace
     println(io, "[workspace]")
     println(io, "projects = [\"test\"]")
