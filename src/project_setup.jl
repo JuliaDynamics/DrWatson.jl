@@ -14,22 +14,19 @@ function is_standard_julia_project()
     Base.active_project() == Base.load_path_expand("@v#.#")
 end
 
-"""
-    projecttomldir()
-
-Return the directory of the Project.toml file of the currently active project.
-"""
-projecttomldir() = dirname(Base.active_project())
 
 """
-    manifesttomldir()
+    rootprojectfile()
 
-Return the directory of the Manifest.toml file of the currently active project.
+Return the path of the root Project.toml file of the currently active project.
 """
-function manifesttomldir()
+function rootprojectfile()
     proj = Base.active_project()
-    manif = Pkg.Types.EnvCache(proj).manifest_file
-    return dirname(manif)
+    isdefined(Base, :base_project) || return proj
+    while (parent = Base.base_project(proj)) !== nothing
+        proj = parent
+    end
+    return proj
 end
 
 """
@@ -37,7 +34,7 @@ end
 
 Return `true` if the currently active project is a sub-project.
 """
-is_sub_project() = projecttomldir() != manifesttomldir()
+is_sub_project() = rootprojectfile() != Base.active_project()
 
 """
     projectdir()
@@ -58,7 +55,7 @@ function projectdir()
         @warn "Using a sub-project."
     end
 
-    return manifesttomldir()
+    return dirname(rootprojectfile())
 end
 projectdir(args...) = joinpath(projectdir(), args...)
 
@@ -77,8 +74,7 @@ Return the name of the currently active project.
 """
 function projectname()
     pkg = try
-        root_proj = joinpath(manifesttomldir(), "Project.toml")
-        Pkg.Types.read_project(root_proj)
+        Pkg.Types.read_project(rootprojectfile())
     catch
         return nothing
     end
@@ -179,8 +175,7 @@ function quickactivate(path, name = nothing)
         )
     end
     if is_sub_project()
-        root_proj = joinpath(manifesttomldir(), "Project.toml")
-        pkg = Pkg.Types.read_project(root_proj)
+        Pkg.Types.read_project(rootprojectfile())
         @warn "Activated a sub-project of $(_projectname(pkg))." # use _projectname to avoid double warnings
     end
     return nothing
