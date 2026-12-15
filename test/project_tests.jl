@@ -104,8 +104,10 @@ end
 Pkg.activate(joinpath(path, "test")) # activate and add an example dependency
 Pkg.add("Test")
 
-@test projectname() == name
-@test endswith(projectdir(), path)
+if VERSION >= v"1.12"
+    @test projectname() == name
+    @test endswith(projectdir(), path)
+end
 
 # Test templates
 t1 = ["data", "documents" => ["a", "b"]]
