@@ -1,3 +1,8 @@
+# 2.20.4
+
+- `dict_list` now returns `Dict{Symbol, Any}` entries for a `Dict{Symbol, Any}` input,
+  so values of any type can be added to them.
+
 # 2.20.0
 
 - `collect_results` and `collect_results!` are now defined in a package extension
