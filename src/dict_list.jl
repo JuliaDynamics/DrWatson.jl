@@ -7,6 +7,8 @@ Expand the dictionary `c` into a vector of dictionaries.
 Each entry has a unique combination from the product of the `Vector`
 values of the dictionary while the non-`Vector` values are kept constant
 for all possibilities. The keys of the entries are the same.
+If the value type of `c` is `Any`, it is also `Any` for the entries, so that
+values of any type can be added to them.
 
 Whether the values of `c` are iterable or not is of no concern;
 the function considers as "iterable" only subtypes of `Vector`.
@@ -26,7 +28,7 @@ dictionaries that `dict_list` will produce.
 julia> c = Dict(:a => [1, 2], :b => 4);
 
 julia> dict_list(c)
-2-element Array{Dict{Symbol,Int64},1}:
+2-element Array{Dict{Symbol,Any},1}:
  Dict(:a=>1,:b=>4)
  Dict(:a=>2,:b=>4)
 
@@ -100,7 +102,7 @@ function dict_list(c::AbstractDict)
                                      n = length(trial)
                                      i == 100_000 && error("There are too many parameters with a serial dependency. The limit is set to 100000.")
                                  end
-                                 Dict([k=>lookup_candidate(c,trial,k) for k in keys(trial)])
+                                 dict_like(c, [k=>lookup_candidate(c,trial,k) for k in keys(trial)])
                              end)
         return produce_derived_parameters(collect(filter(parameter_sets) do trial
             !is_solution_subset_of_existing(trial, parameter_sets)
@@ -129,18 +131,21 @@ function _dict_list(c::AbstractDict)
     vec(
         map(Iterators.product(values(iterable_dict)...)) do vals
             dd = [k=>convert(eltype(c[k]),v) for (k,v) in zip(keys(iterable_dict),vals)]
-            if isempty(non_iterable_dict)
-                Dict(dd)
-            elseif isempty(iterable_dict)
-                non_iterable_dict
-            else
-                # We can't use merge here because it promotes types.
-                # The uniqueness of the dictionary keys is guaranteed.
-                Dict(dd..., collect(non_iterable_dict)...)
-            end
+            # We can't use merge here because it promotes types.
+            # The uniqueness of the dictionary keys is guaranteed.
+            dict_like(c, (dd..., non_iterable_dict...))
         end
     )
 end
+
+"""
+    dict_like(c, pairs)
+Create a `Dict` from `pairs` that can store any value if `c` can. For all other `c` the
+types are inferred from `pairs`, because the expanded values of e.g. `Dict(:a => [1, 2])`
+don't fit into its value type `Vector{Int}`.
+"""
+dict_like(::AbstractDict{K,Any}, pairs) where {K} = Dict{K,Any}(pairs)
+dict_like(::AbstractDict, pairs) = Dict(pairs...)
 
 """
     dict_list_count(c) -> N
@@ -260,7 +265,7 @@ function `lookup_candidate`.  This is supported for `Symbol` and `String` keys.
 julia> d = Dict(:a => [1, 2], :b => 4, :c => @onlyif(:a == 1, [10, 11]));
 
 julia> dict_list(d) # only in case `:a` is `1` the dictionary will get key `:c`
-3-element Array{Dict{Symbol,Int64},1}:
+3-element Array{Dict{Symbol,Any},1}:
  Dict(:a => 1,:b => 4,:c => 10)
  Dict(:a => 1,:b => 4,:c => 11)
  Dict(:a => 2,:b => 4)
@@ -268,7 +273,7 @@ julia> dict_list(d) # only in case `:a` is `1` the dictionary will get key `:c`
  julia> d = Dict(:a => [1, 2], :b => 4, :c => [10, @onlyif(:a == 1, 11)]);
 
  julia> dict_list(d) # only in case `:a` is `1` the dictionary will get extra value `11` for key `:c`
- 3-element Array{Dict{Symbol,Int64},1}:
+ 3-element Array{Dict{Symbol,Any},1}:
  Dict(:a => 1,:b => 4,:c => 10)
  Dict(:a => 1,:b => 4,:c => 11)
  Dict(:a => 2,:b => 4,:c => 10)

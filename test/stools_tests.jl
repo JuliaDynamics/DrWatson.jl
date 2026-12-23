@@ -313,6 +313,25 @@ dlist = dict_list(Dict(
 @test typeof(dlist[1][:h]) == Int
 @test typeof(dlist[1][:d]) == Float64
 
+@testset "dict_list keeps the value type Any" begin
+    p = Dict{Symbol,Any}(:a => [1, 2], :b => true)
+    @test dict_list(p) isa Vector{Dict{Symbol,Any}}
+    @test dict_list(Dict{Symbol,Any}(:a => [1, 2])) isa Vector{Dict{Symbol,Any}}
+    @test dict_list(Dict{String,Any}("a" => 1)) isa Vector{Dict{String,Any}}
+
+    # Values of any type can be added to the entries
+    for d in dict_list(p)
+        d[:result] = "done"
+        @test d == Dict(:a => d[:a], :b => true, :result => "done")
+    end
+
+    p = Dict{Symbol,Any}(:a => [1, 2], :b => @onlyif(:a == 1, [3, 4]), :c => Derived(:a, x -> 2x))
+    @test dict_list(p) isa Vector{Dict{Symbol,Any}}
+
+    # Other value types are inferred from the expanded values
+    @test dict_list(Dict(:a => [1, 2])) isa Vector{Dict{Symbol,Int}}
+end
+
 ### tmpsave ###
 tmpdir = joinpath(@__DIR__, "tmp")
 ret = tmpsave(v3, tmpdir)
