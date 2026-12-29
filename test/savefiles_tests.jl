@@ -87,6 +87,18 @@ end
 #                              produce or load                                 #
 ################################################################################
 
+@testset "produce_or_load path length warning" begin
+    long_path = repeat("a", 261)
+    @test DrWatson._path_exceeds_max_path(long_path; is_windows=true)
+    @test !DrWatson._path_exceeds_max_path(long_path; is_windows=false)
+
+    if Sys.iswindows()
+        @test_logs (:warn, r"MAX_PATH") DrWatson._warn_if_path_exceeds_max_path(long_path)
+    else
+        @test DrWatson._warn_if_path_exceeds_max_path(long_path) === nothing
+    end
+end
+
 @testset "Produce or Load ($ending)" for ending ∈ ["bson", "jld2"]
     gitpath = findproject()
     sim, path = produce_or_load(f, simulation, ""; suffix = ending, gitpath = gitpath)

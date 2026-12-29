@@ -1,3 +1,8 @@
+# 2.20.4
+
+- Warn when `produce_or_load` is given an output path longer than Windows' legacy
+  `MAX_PATH` limit.
+
 # 2.20.0
 
 - `collect_results` and `collect_results!` are now defined in a package extension
