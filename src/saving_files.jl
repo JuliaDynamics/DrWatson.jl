@@ -1,5 +1,18 @@
 export produce_or_load, @produce_or_load, tagsave, @tagsave, safesave
 
+const _WINDOWS_MAX_PATH = 260
+
+_path_exceeds_max_path(path::AbstractString; is_windows=Sys.iswindows()) =
+    is_windows && length(abspath(path)) > _WINDOWS_MAX_PATH
+
+function _warn_if_path_exceeds_max_path(path::AbstractString)
+    absolute_path = abspath(path)
+    if _path_exceeds_max_path(absolute_path)
+        @warn "The output path exceeds Windows' MAX_PATH limit of $(_WINDOWS_MAX_PATH) characters. Saving may fail. Consider shortening the `path` or `filename` argument." path=absolute_path length=length(absolute_path)
+    end
+    return nothing
+end
+
 """
     produce_or_load(f::Function, config, path = ""; kwargs...) -> data, file
 The goal of `produce_or_load` is to avoid running some data-producing code that has
@@ -93,6 +106,7 @@ function produce_or_load(f::Function, config, path::String="";
         name = append_prefix_suffix(name, prefix, suffix; connector)
     end
     file = joinpath(path, name)
+    _warn_if_path_exceeds_max_path(file)
     # Run the remaining logic on whether to produce or load
     if !force && isfile(file)
         if loadfile
